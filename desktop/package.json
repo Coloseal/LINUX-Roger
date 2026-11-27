@@ -1,0 +1,70 @@
+{
+    "name": "roger-desktop",
+    "version": "1.5.1",
+    "description": "Roger for Linux - push-to-talk comms for squads",
+    "main": "main.js",
+    "author": "Roger",
+    "scripts": {
+        "start": "electron .",
+        "dist:linux": "electron-builder --linux --x64 --publish never"
+    },
+    "dependencies": {
+        "electron-updater": "^6.8.11",
+        "koffi": "^3.3.8"
+    },
+    "devDependencies": {
+        "electron": "^45.3.3",
+        "electron-builder": "^26.18.0"
+    },
+    "build": {
+        "appId": "com.roger.app",
+        "productName": "Roger",
+        "directories": {
+            "output": "dist"
+        },
+        "files": [
+            "main.js",
+            "preload.js",
+            "overlay.html",
+            "overlay-preload.js",
+            "loading.html",
+            "config.json",
+            "icon.png"
+        ],
+        "publish": [
+            {
+                "provider": "github",
+                "owner": "Coloseal",
+                "repo": "LINUX-Roger"
+            }
+        ],
+        "linux": {
+            "target": [
+                {
+                    "target": "AppImage",
+                    "arch": [
+                        "x64"
+                    ]
+                },
+                {
+                    "target": "deb",
+                    "arch": [
+                        "x64"
+                    ]
+                }
+            ],
+            "category": "Network",
+            "icon": "icon.png",
+            "executableName": "roger",
+            "executableArgs": [],
+            "synopsis": "Push-to-talk radio for squads",
+            "maintainer": "Coloseal <Coloseal@users.noreply.github.com>",
+            "artifactName": "Roger-${version}-linux-${arch}.${ext}"
+        }
+    },
+    "allowScripts": {
+        "electron@45.3.3": true
+    },
+    "homepage": "https://github.com/Coloseal/LINUX-Roger",
+    "desktopName": "roger.desktop"
+}
