@@ -1,0 +1,95 @@
+# Builds Roger for Linux (64-bit PCs) on GitHub's own Linux computers (free for a public repo)
+# and puts the finished files on a release in THIS repository.
+#
+# How to use it:
+#   Option A: Releases -> "Draft a new release" -> type a new tag such as v1.5.1 -> Publish release.
+#             The build starts by itself and a few minutes later the Linux files appear on that release.
+#   Option B: Actions -> "Build Linux app" -> "Run workflow" -> type the tag (for example v1.5.1).
+#             If that release does not exist yet, it is created for you.
+#
+# The version number inside the app is taken from the tag (v1.5.1 -> 1.5.1), so you never edit it by hand.
+
+name: Build Linux app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (for example v1.5.1)"
+        required: true
+        default: "v1.5.1"
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04        # built on an older system on purpose, so it also runs on older ones
+    env:
+      TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Work out the version from the tag
+        run: |
+          VER="${TAG#v}"
+          echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "The tag must look like v1.5.1 (got: $TAG)"; exit 1; }
+          echo "VERSION=$VER" >> "$GITHUB_ENV"
+          echo "Building Roger $VER for Linux"
+
+      - name: Install
+        working-directory: desktop
+        run: |
+          npm pkg set version="$VERSION"
+          npm ci
+
+      - name: Build the Linux app (AppImage and .deb)
+        working-directory: desktop
+        run: npm run dist:linux
+
+      - name: List what was built
+        run: ls -la desktop/dist
+
+      - name: Tools for the start-up check
+        continue-on-error: true
+        run: sudo apt-get update && sudo apt-get install -y xvfb xdotool
+
+      - name: Start it and try the talk key
+        continue-on-error: true       # informational: the result is shown at the top of the run page
+        run: xvfb-run -a node tools/linux-smoke.js desktop/dist/linux-unpacked/roger
+
+      - name: Fingerprints
+        run: |
+          {
+            echo "### Linux files (SHA-256)"
+            echo '```'
+            (cd desktop/dist && sha256sum *.AppImage *.deb)
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep a copy on the workflow page
+        uses: actions/upload-artifact@v4
+        with:
+          name: Roger-linux
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/latest-linux.yml
+
+      - name: Put the files on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Roger $VERSION for Linux" --notes-file LINUX-RELEASE-NOTES.md
+          fi
+          shopt -s nullglob
+          files=(desktop/dist/*.AppImage desktop/dist/*.deb desktop/dist/*.blockmap desktop/dist/latest-linux.yml)
+          printf 'Uploading: %s\n' "${files[@]}"
+          gh release upload "$TAG" "${files[@]}" --clobber
