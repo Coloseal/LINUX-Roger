@@ -17,7 +17,7 @@ The app is built by GitHub's own build computers from the code in this repositor
   "global shortcuts" service (KDE Plasma, GNOME 48+). The on-screen overlay is off by default there.
 - Mouse buttons can't be used as talk keys.
 - Closing the window quits Roger unless you choose "keep running" in Settings (many desktops show no tray icon).
-- The AppImage updates itself; the `.deb` only tells you a new version exists.
+- The AppImage updates itself, when it starts and every few hours while it runs (only once you are off every channel); the `.deb` only tells you a new version exists.
 - The `.deb` keeps Chromium's security sandbox on everywhere. On some systems (for example Ubuntu 24.04) the AppImage has to start with the
   sandbox off, so prefer the `.deb` where you can.
 
